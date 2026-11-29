@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Start</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#121212">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
+<style>
+/* Start: lädt HTML-Projekte aus den eigenen (auch privaten) GitHub-Repos und startet sie in einem Rahmen.
+   Kommentarmodus: auf ein Element tippen, Kommentar schreiben, er wird ein GitHub-Issue im Repo des Projekts. */
+:root{
+  --bg:#F4EFE6; --surface:#FFFBF4; --surface-2:#ECE5D8; --ink:#121212; --ink-2:rgba(18,18,18,.64); --line:rgba(18,18,18,.14);
+  --accent:#FF8A3D; --on-accent:#121212; --pin:#FF5A36; --hi:rgba(255,90,54,.18);
+  --r:18px; --r-sm:10px; --font:"Bricolage Grotesque",system-ui,sans-serif; --bar:52px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111111; --surface:#1B1B1B; --surface-2:#262626; --ink:#F6F1E8; --ink-2:rgba(246,241,232,.62); --line:rgba(246,241,232,.14);
+}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--font)}
+button,input,textarea,select{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--surface);padding:9px 14px;border-radius:var(--r-sm);cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.on{background:var(--pin);border-color:var(--pin);color:#fff}
+.btn.quiet{border-color:transparent;background:transparent}
+a.btn{text-decoration:none;color:inherit;display:inline-block}
+.btn svg{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn .w{margin-left:6px}
+@media (max-width:560px){.bar .w{display:none}.bar .btn{padding:9px 10px}}
+.muted{color:var(--ink-2)}
+input[type=text],input[type=password],textarea,select{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-sm);padding:10px 12px}
+textarea{min-height:90px;resize:vertical}
+label.lbl{display:block;font-size:13px;color:var(--ink-2);margin:12px 0 4px}
+
+/* Startseite */
+.home{max-width:880px;margin:0 auto;padding:28px 16px 60px}
+.home h1{font-size:clamp(40px,9vw,72px);line-height:1;margin:8px 0 6px;letter-spacing:-.03em}
+.card{background:var(--surface);border-radius:var(--r);padding:18px;margin-top:18px}
+.card h2{margin:0 0 6px;font-size:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:18px}
+.tile{position:relative;text-align:left;background:var(--surface);border:0;border-radius:var(--r);padding:18px 16px 16px;cursor:pointer;min-height:118px;display:flex;flex-direction:column;justify-content:space-between}
+.tile:hover{outline:2px solid var(--accent)}
+.tile b{font-size:22px;line-height:1.1;letter-spacing:-.01em}
+.tile small{color:var(--ink-2);font-size:13px;word-break:break-all}
+.tile .cnt{position:absolute;top:12px;right:12px;background:var(--pin);color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:2px 8px}
+.tile .rm{position:absolute;right:8px;bottom:8px;border:0;background:transparent;color:var(--ink-2);cursor:pointer;font-size:18px;line-height:1;padding:4px 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{margin-top:10px;font-size:14px}
+.msg.err{color:var(--pin)}
+
+/* Projektansicht */
+.bar{position:fixed;inset:0 0 auto 0;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;display:flex;align-items:center;gap:6px;background:var(--surface);border-bottom:1px solid var(--line);z-index:5}
+.bar .name{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.bar .name small{font-weight:400;color:var(--ink-2);margin-left:6px}
+.stage{position:fixed;left:0;right:0;bottom:0;top:calc(var(--bar) + env(safe-area-inset-top))}
+.stage iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+.pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50% 50% 50% 4px;background:var(--pin);color:#fff;border:2px solid #fff;font:700 12px/22px var(--font);text-align:center;pointer-events:auto;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;pointer-events:none;white-space:nowrap}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-2)}
+
+/* Fenster für Kommentare (unten am Handy, rechts am Rechner) */
+.sheet{position:fixed;z-index:10;background:var(--surface);box-shadow:0 -8px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;max-height:78vh;left:0;right:0;bottom:0;border-radius:var(--r) var(--r) 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:760px){.sheet{left:auto;top:calc(var(--bar) + 12px);right:12px;bottom:auto;width:380px;border-radius:var(--r);max-height:calc(100vh - var(--bar) - 24px)}}
+.sheet header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sheet header b{flex:1;font-size:18px}
+.sheet .body{overflow:auto;min-height:0}
+.quote{border-left:3px solid var(--pin);padding:4px 10px;margin:6px 0 10px;color:var(--ink-2);font-size:14px;word-break:break-word}
+.cm{border-top:1px solid var(--line);padding:10px 0}
+.cm .who{font-size:12px;color:var(--ink-2)}
+.cm p{margin:4px 0 0;white-space:pre-wrap;word-break:break-word}
+.list .it{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;padding:10px 2px;cursor:pointer}
+.list .it small{display:block;color:var(--ink-2)}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:9}
+@media (min-width:760px){.veil{background:transparent;pointer-events:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*
+ * Start (eine Datei, ohne Abhängigkeiten).
+ *
+ * Speicher (localStorage, nur auf diesem Gerät):
+ *   start-token     GitHub-Zugangsschlüssel (fine-grained: Contents lesen, Issues lesen und schreiben)
+ *   start-projects  [{id,name,owner,repo,path}] Projekte, die als Kacheln erscheinen
+ *   start-cache:<owner>/<repo>/<path>@<ref>  {etag,html} zuletzt geladene Fassung, damit Projekte offline starten
+ * Die Projekte selbst laufen im Rahmen (iframe srcdoc) auf derselben Herkunft wie Start. Ihr localStorage
+ * (z. B. 'lifeos-state') liegt daher hier und bleibt beim Neuladen einer neuen Fassung erhalten.
+ *
+ * Kommentare: Ein Kommentar ist ein offenes GitHub-Issue im Repo des Projekts. Am Ende des Textes steht der Anker
+ *   <!-- start-anchor {"path","hash","sel","text"} --> (Datei, Bereich der Seite, CSS-Pfad zum Element, Text am Element).
+ *   Daraus werden die Punkte über der Seite gesetzt. Antworten sind Issue-Kommentare, „Erledigt“ schließt das Issue.
+ */
+var GH='https://api.github.com';
+var S={token:'',projects:[],view:'home',cur:null,ref:'',commenting:false,issues:[],sheet:null,msg:'',err:false,busy:false};
+var $=function(s,r){return (r||document).querySelector(s);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+function load(){S.token=ls('start-token')||'';try{S.projects=JSON.parse(ls('start-projects')||'[]');}catch(e){S.projects=[];}}
+function saveProjects(){ls('start-projects',JSON.stringify(S.projects));}
+function pid(o,r,p){return o+'/'+r+'/'+p;}
+
+/* ---------- GitHub ---------- */
+async function gh(path,opt){
+  opt=opt||{};
+  var h={'Accept':opt.raw?'application/vnd.github.raw':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  if(S.token)h.Authorization='Bearer '+S.token;
+  if(opt.body)h['Content-Type']='application/json';
+  if(opt.etag)h['If-None-Match']=opt.etag;
+  var res=await fetch(GH+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});
+  if(res.status===304)return {notModified:true};
+  if(!res.ok){var t='';try{t=(await res.json()).message||'';}catch(e){}var er=new Error(res.status+(t?' '+t:''));er.status=res.status;throw er;}
+  if(opt.raw)return {text:await res.text(),etag:res.headers.get('ETag')};
+  return res.status===204?null:res.json();
+}
+// Sucht in allen Repos, die der Schlüssel sieht, nach HTML-Dateien im obersten Ordner.
+async function discover(){
+  var repos=await gh('/user/repos?per_page=100&sort=updated'),found=[];
+  for(var i=0;i<repos.length;i++){
+    var r=repos[i];
+    try{
+      var files=await gh('/repos/'+r.full_name+'/contents/');
+      files.filter(function(f){return f.type==='file'&&/\.html?$/i.test(f.name);}).forEach(function(f){
+        if(f.name==='index.html'&&files.some(function(g){return g.name!=='index.html'&&/\.html?$/i.test(g.name);}))return;
+        found.push({id:pid(r.owner.login,r.name,f.path),name:prettyName(r.name,f.name),owner:r.owner.login,repo:r.name,path:f.path});
+      });
+    }catch(e){}
+  }
+  return found;
+}
+function prettyName(repo,file){
+  var f=file.replace(/\.html?$/i,'');
+  var n=f==='index'?repo:f;
+  return n.replace(/[-_]+/g,' ').replace(/\b\w/,function(c){return c.toUpperCase();});
+}
+
+/* ---------- Startseite ---------- */
+function viewHome(){
+  if(!S.token)return '<div class="home"><h1>Start</h1><p class="muted">Deine Projekte aus GitHub, auf Handy und Rechner. Einmal einrichten, dann reicht ein Tipp.</p>'
+    +'<div class="card"><h2>GitHub verbinden</h2>'
+    +'<p class="muted">Lege einen <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fein abgestuften Zugangsschlüssel</a> an: nur deine Repos, Rechte „Contents: Read“ und „Issues: Read and write“. Er bleibt nur auf diesem Gerät.</p>'
+    +'<form id="tokform"><label class="lbl" for="tok">Zugangsschlüssel</label><input id="tok" type="password" autocomplete="off" placeholder="github_pat_…" required>'
+    +'<div class="row" style="margin-top:12px"><button class="btn primary" type="submit"'+(S.busy?' disabled':'')+'>'+(S.busy?'Suche Projekte …':'Verbinden')+'</button></div></form>'
+    +msgHtml()+'</div></div>';
+  var tiles=S.projects.map(function(p){
+    var n=S.counts&&S.counts[p.owner+'/'+p.repo];
+    return '<div class="tile" role="button" tabindex="0" data-act="open" data-id="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><small>'+esc(p.repo+' / '+p.path)+'</small>'
+      +(n?'<span class="cnt" title="Offene Kommentare">'+n+'</span>':'')
+      +'<button class="rm" data-act="rm" data-id="'+esc(p.id)+'" aria-label="Kachel entfernen">×</button></div>';
+  }).join('');
+  return '<div class="home"><h1>Start</h1><p class="muted">Tippe auf ein Projekt. Es lädt immer die neueste Fassung aus GitHub.</p>'
+    +(tiles?'<div class="tiles">'+tiles+'</div>':'<div class="card">Noch keine Projekte gefunden.</div>')
+    +'<div class="card"><h2>Projekte</h2><div class="row"><button class="btn" data-act="scan"'+(S.busy?' disabled':'')+'>'+(S.busy?'Suche …':'Neu aus GitHub holen')+'</button>'
+    +'<button class="btn quiet" data-act="logout">Schlüssel entfernen</button></div>'
+    +'<form id="addform"><label class="lbl" for="addp">Eigene Datei hinzufügen (Repo/Pfad)</label><div class="row"><input id="addp" type="text" placeholder="LanguageModelX/daf-dashboard.html" style="flex:1 1 220px"><button class="btn" type="submit">Hinzufügen</button></div></form>'
+    +msgHtml()+'</div></div>';
+}
+function msgHtml(){return S.msg?'<p class="msg'+(S.err?' err':'')+'" role="status">'+esc(S.msg)+'</p>':'';}
+function say(m,err){S.msg=m;S.err=!!err;}
+
+async function connect(tok){
+  S.token=tok.trim();S.busy=true;say('');render();
+  try{
+    await gh('/user');ls('start-token',S.token);
+    S.projects=await discover();saveProjects();
+    say(S.projects.length?'':'Keine HTML-Dateien gefunden. Füge eine Datei unten von Hand hinzu.');
+    countAll();
+  }catch(e){S.token='';say(e.status===401?'Der Schlüssel wird nicht angenommen.':'Verbindung fehlgeschlagen ('+e.message+').',true);}
+  S.busy=false;render();
+}
+async function rescan(){
+  S.busy=true;render();
+  try{
+    var f=await discover(),have={};S.projects.forEach(function(p){have[p.id]=1;});
+    var neu=f.filter(function(p){return !have[p.id];});
+    S.projects=S.projects.concat(neu);saveProjects();say(neu.length?neu.length+' neue Projekte.':'Nichts Neues gefunden.');countAll();
+  }catch(e){say('Suche fehlgeschlagen ('+e.message+').',true);}
+  S.busy=false;render();
+}
+// Offene Kommentare pro Repo für die Zahlen auf den Kacheln.
+async function countAll(){
+  S.counts={};var seen={};
+  for(var i=0;i<S.projects.length;i++){
+    var p=S.projects[i],k=p.owner+'/'+p.repo;if(seen[k])continue;seen[k]=1;
+    try{var l=await listIssues(p.owner,p.repo);S.counts[k]=l.length;}catch(e){}
+  }
+  if(S.view==='home')render();
+}
+
+/* ---------- Projekt starten ---------- */
+function curP(){return S.projects.filter(function(p){return p.id===S.cur;})[0];}
+async function openProject(id,ref){
+  var p=S.projects.filter(function(x){return x.id===id;})[0];if(!p)return;
+  S.cur=id;S.ref=ref||'';S.view='app';S.commenting=false;S.sheet=null;S.issues=[];
+  if(location.hash!=='#'+encodeURIComponent(id))history.pushState(null,'','#'+encodeURIComponent(id));
+  render();
+  var key='start-cache:'+id+'@'+(S.ref||'main'),c=null;
+  try{c=JSON.parse(ls(key)||'null');}catch(e){}
+  if(c&&c.html)mount(c.html);
+  try{
+    var q=S.ref?'?ref='+encodeURIComponent(S.ref):'';
+    var r=await gh('/repos/'+p.owner+'/'+p.repo+'/contents/'+p.path.split('/').map(encodeURIComponent).join('/')+q,{raw:true,etag:c&&c.etag});
+    if(!r.notModified){ls(key,JSON.stringify({etag:r.etag,html:r.text}));if(S.cur===id)mount(r.text);}
+  }catch(e){if(!c)$('#stage .loading').textContent='Laden fehlgeschlagen ('+e.message+').';}
+  refreshIssues();
+}
+function mount(html){
+  var st=$('#stage');if(!st)return;
+  var old=$('#frame');if(old)old.remove();
+  var f=document.createElement('iframe');f.id='frame';f.title=(curP()||{}).name||'Projekt';
+  f.addEventListener('load',function(){wireFrame(f);});
+  f.srcdoc=html;
+  st.insertBefore(f,st.firstChild);
+  var l=$('#stage .loading');if(l)l.remove();
+}
+function fdoc(){var f=$('#frame');try{return f&&f.contentDocument;}catch(e){return null;}}
+function fwin(){var f=$('#frame');try{return f&&f.contentWindow;}catch(e){return null;}}
+
+// Verbindet Start mit der Seite im Rahmen: Kommentarmodus, Links nach außen, Punkte nachführen.
+function wireFrame(f){
+  var d=fdoc(),w=fwin();if(!d||!w)return;
+  d.addEventListener('click',function(e){
+    if(S.commenting){e.preventDefault();e.stopPropagation();pickElement(e.target);return;}
+    var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented)return;
+    var href=a.getAttribute('href')||'';
+    // Im Rahmen (srcdoc) zeigen Sprungmarken sonst auf die Adresse von Start und laden sie: nur das Ziel setzen.
+    if(href.charAt(0)==='#'){e.preventDefault();w.location.hash=href;}
+    else if(/^https?:/i.test(href)){e.preventDefault();window.open(a.href,'_blank','noopener');}
+  },true);
+  d.addEventListener('mouseover',function(e){if(S.commenting)hover(e.target);},true);
+  w.addEventListener('scroll',placePins,{passive:true});
+  w.addEventListener('resize',placePins);
+  w.addEventListener('hashchange',placePins);
+  try{new w.MutationObserver(schedulePins).observe(d.body,{childList:true,subtree:true,attributes:true});}catch(e){}
+  placePins();
+}
+
+/* ---------- Kommentare ---------- */
+var hl=null;
+function hover(el){
+  if(hl)hl.style.outline=hl.dataset.startOl||'';
+  hl=el;if(!el||!el.style)return;
+  el.dataset.startOl=el.style.outline||'';el.style.outline='2px solid #FF5A36';
+}
+function clearHover(){if(hl){hl.style.outline=hl.dataset.startOl||'';delete hl.dataset.startOl;hl=null;}}
+// Kurzer, möglichst stabiler CSS-Pfad zu einem Element der Seite.
+function cssPath(el){
+  var parts=[];
+  while(el&&el.nodeType===1&&el.tagName!=='BODY'&&el.tagName!=='HTML'){
+    if(el.id){parts.unshift('#'+CSS.escape(el.id));break;}
+    var s=el.tagName.toLowerCase(),a=['data-act','data-id','data-k','data-r','data-date','data-t'];
+    for(var i=0;i<a.length;i++)if(el.hasAttribute(a[i])){s+='['+a[i]+'="'+String(el.getAttribute(a[i])).replace(/"/g,'\\"')+'"]';break;}
+    var p=el.parentElement;
+    if(p){var sib=[].filter.call(p.children,function(c){return c.tagName===el.tagName;});if(sib.length>1&&s.indexOf('[')<0)s+=':nth-of-type('+(sib.indexOf(el)+1)+')';}
+    parts.unshift(s);el=p;
+  }
+  return parts.join(' > ');
+}
+function elText(el){return (el.innerText||el.textContent||el.getAttribute('aria-label')||el.getAttribute('placeholder')||'').replace(/\s+/g,' ').trim().slice(0,140);}
+function pickElement(el){
+  var w=fwin();clearHover();
+  S.sheet={mode:'new',el:el,sel:cssPath(el),text:elText(el),hash:(w&&w.location.hash)||'',html:(el.outerHTML||'').replace(/ style=""/g,'').slice(0,600)};
+  S.commenting=false;el.style.outline='2px solid #FF5A36';el.dataset.startOl='';hl=el;
+  render();setTimeout(function(){var t=$('#ctext');if(t)t.focus();},30);
+}
+function anchorOf(body){var m=/<!-- start-anchor (\{[\s\S]*?\}) -->/.exec(body||'');if(!m)return null;try{return JSON.parse(m[1]);}catch(e){return null;}}
+async function listIssues(owner,repo){
+  var l=await gh('/repos/'+owner+'/'+repo+'/issues?state=open&per_page=100');
+  return l.filter(function(i){return !i.pull_request&&anchorOf(i.body);});
+}
+async function refreshIssues(){
+  var p=curP();if(!p)return;
+  try{var l=await listIssues(p.owner,p.repo);S.issues=l.filter(function(i){return anchorOf(i.body).path===p.path;});}catch(e){S.issues=[];}
+  render();
+}
+async function sendComment(txt){
+  var p=curP(),s=S.sheet;if(!p||!s||!txt.trim())return;
+  var w=fwin(),dev=(w?w.innerWidth+'×'+w.innerHeight:'')+(matchMedia('(pointer:coarse)').matches?' (Handy)':' (Rechner)');
+  var anchor={path:p.path,hash:s.hash,sel:s.sel,text:s.text};
+  var body=txt.trim()+'\n\n---\n'
+    +'| | |\n|---|---|\n| Datei | `'+p.path+'`'+(S.ref?' (Version `'+S.ref+'`)':'')+' |\n| Bereich | `'+(s.hash||'#')+'` |\n| Element | `'+s.sel.replace(/`/g,"'")+'` |\n| Text am Element | '+(s.text?s.text.replace(/\|/g,'/'):'–')+' |\n| Gerät | '+dev+' |\n\n'
+    +'<details><summary>HTML-Ausschnitt</summary>\n\n```html\n'+s.html.replace(/```/g,"'''")+'\n```\n</details>\n\n'
+    +'_Kommentar aus Start._\n<!-- start-anchor '+JSON.stringify(anchor).replace(/--/g,'- -')+' -->';
+  var title='Kommentar: '+txt.trim().replace(/\s+/g,' ').slice(0,70);
+  S.sheet.sending=true;render();
+  try{
+    var is;
+    try{is=await gh('/repos/'+p.owner+'/'+p.repo+'/issues',{method:'POST',body:{title:title,body:body,labels:['kommentar']}});}
+    catch(e){if(e.status!==403&&e.status!==422)throw e;is=await gh('/repos/'+p.owner+'/'+p.repo+'/issues',{method:'POST',body:{title:title,body:body}});}
+    S.issues.push(is);clearHover();S.sheet=null;render();
+  }catch(e){S.sheet.sending=false;S.sheet.err='Senden fehlgeschlagen ('+e.message+'). Darf der Schlüssel Issues schreiben?';render();}
+}
+async function openThread(num){
+  var p=curP(),is=S.issues.filter(function(i){return i.number===num;})[0];if(!p||!is)return;
+  S.sheet={mode:'thread',num:num,comments:null};render();
+  var a=anchorOf(is.body),el=findEl(a);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});hover(el);}
+  var cs=[];try{cs=await gh('/repos/'+p.owner+'/'+p.repo+'/issues/'+num+'/comments?per_page=100');}catch(e){}
+  if(S.sheet&&S.sheet.num===num&&S.sheet.comments===null){S.sheet.comments=cs;render();}
+}
+async function reply(num,txt){
+  var p=curP();if(!p||!txt.trim())return;
+  try{var c=await gh('/repos/'+p.owner+'/'+p.repo+'/issues/'+num+'/comments',{method:'POST',body:{body:txt.trim()}});
+    if(S.sheet&&S.sheet.num===num){S.sheet.comments=(S.sheet.comments||[]).concat([c]);S.sheet.err='';var rt=$('#rtext');if(rt)rt.value='';}}
+  catch(e){if(S.sheet)S.sheet.err='Antwort fehlgeschlagen ('+e.message+').';}
+  render();
+}
+async function closeIssue(num){
+  var p=curP();if(!p)return;
+  try{await gh('/repos/'+p.owner+'/'+p.repo+'/issues/'+num,{method:'PATCH',body:{state:'closed',state_reason:'completed'}});
+    S.issues=S.issues.filter(function(i){return i.number!==num;});clearHover();S.sheet=null;}
+  catch(e){S.sheet.err='Schließen fehlgeschlagen ('+e.message+').';}
+  render();
+}
+function findEl(a){
+  var d=fdoc();if(!d||!a)return null;
+  var el=null;try{el=d.querySelector(a.sel);}catch(e){}
+  if(el&&a.text&&elText(el)!==a.text){
+    // Seite hat sich verändert: Element mit gleichem Text suchen, sonst beim gefundenen bleiben.
+    var tag=(a.sel.split('>').pop()||'').trim().split(/[\[:#.]/)[0]||'*';
+    var alt=[].filter.call(d.querySelectorAll(tag),function(x){return elText(x)===a.text;})[0];if(alt)el=alt;
+  }
+  return el;
+}
+var pinRaf=0;
+function schedulePins(){if(!pinRaf)pinRaf=requestAnimationFrame(function(){pinRaf=0;placePins();});}
+// Setzt die Punkte an ihre Elemente. Vorhandene Knöpfe werden nur verschoben, damit ein Tipp nicht ins Leere geht.
+function placePins(){
+  var box=$('#pins'),w=fwin();if(!box)return;
+  var hash=(w&&w.location.hash)||'',want={};
+  S.issues.forEach(function(is,ix){
+    var a=anchorOf(is.body);if(!a||(a.hash||'')!==hash)return;
+    var el=findEl(a);if(!el)return;
+    var r=el.getBoundingClientRect();if(!r.width&&!r.height)return;
+    var x=Math.min(Math.max(r.right-6,14),box.clientWidth-14),y=r.top+6;
+    if(y<-10||y>box.clientHeight+10)return;
+    want[is.number]={x:x,y:y,ix:ix};
+  });
+  [].slice.call(box.children).forEach(function(b){if(!want[b.dataset.n])b.remove();});
+  Object.keys(want).forEach(function(n){
+    var v=want[n],b=box.querySelector('[data-n="'+n+'"]');
+    if(!b){b=document.createElement('button');b.className='pin';b.dataset.act='thread';b.dataset.n=n;box.appendChild(b);}
+    b.textContent=v.ix+1;b.setAttribute('aria-label','Kommentar '+(v.ix+1));
+    b.style.left=v.x+'px';b.style.top=v.y+'px';
+  });
+}
+
+/* ---------- Ansicht ---------- */
+function viewApp(){
+  var p=curP()||{name:''},n=S.issues.length;
+  return '<div class="bar"><button class="btn quiet" data-act="home" aria-label="Zur Übersicht">←</button>'
+    +'<div class="name">'+esc(p.name)+(S.ref?'<small>'+esc(S.ref)+'</small>':'')+'</div>'
+    +'<button class="btn quiet" data-act="refs" aria-label="Version wählen"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 5-12 3-12 7"/></svg><span class="w">Version</span></button>'
+    +'<button class="btn" data-act="list" aria-label="'+n+' offene Kommentare"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg> '+n+'<span class="w">Kommentar'+(n===1?'':'e')+'</span></button>'
+    +'<button class="btn'+(S.commenting?' on':' primary')+'" data-act="cmode" aria-label="'+(S.commenting?'Kommentieren abbrechen':'Kommentieren')+'">'+(S.commenting?'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="w">Abbrechen</span>':'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="w">Kommentieren</span>')+'</button></div>'
+    +'<div class="stage" id="stage"><div class="loading">Lade …</div><div class="pins" id="pins"></div>'
+    +(S.commenting?'<div class="hint">Tippe auf die Stelle, die du meinst</div>':'')+'</div>'
+    +sheetHtml();
+}
+function sheetHtml(){
+  var s=S.sheet;if(!s)return '';
+  var head=function(t){return '<div class="veil" data-act="shclose"></div><div class="sheet" role="dialog" aria-label="'+esc(t)+'"><header><b>'+esc(t)+'</b><button class="btn quiet" data-act="shclose" aria-label="Schließen">×</button></header><div class="body">';};
+  var err=s.err?'<p class="msg err">'+esc(s.err)+'</p>':'';
+  if(s.mode==='new')return head('Kommentar')+'<div class="quote">'+esc(s.text||s.sel)+'</div>'
+    +'<form id="cform"><textarea id="ctext" placeholder="Was soll sich hier ändern?" required></textarea>'
+    +'<div class="row" style="margin-top:10px"><button class="btn primary" type="submit"'+(s.sending?' disabled':'')+'>'+(s.sending?'Sende …':'Senden')+'</button></div></form>'+err+'</div></div>';
+  if(s.mode==='list')return head('Kommentare')+'<div class="list">'+(S.issues.length?S.issues.map(function(is,ix){
+      var a=anchorOf(is.body)||{};
+      return '<button class="it" data-act="thread" data-n="'+is.number+'"><b>'+(ix+1)+'. '+esc(is.title.replace(/^Kommentar: /,''))+'</b><small>'+esc((a.hash||'#')+' · '+(a.text||a.sel||''))+' · '+is.comments+' Antworten</small></button>';
+    }).join(''):'<p class="muted">Keine offenen Kommentare. Mit „Kommentieren“ tippst du auf eine Stelle der Seite.</p>')+'</div></div></div>';
+  if(s.mode==='refs')return head('Version')+'<div class="list">'+(s.refs?s.refs.map(function(b){
+      return '<button class="it" data-act="ref" data-ref="'+esc(b)+'"><b>'+esc(b)+'</b>'+((S.ref||'')===(b===s.def?'':b)?'<small>gerade offen</small>':'')+'</button>';
+    }).join(''):'<p class="muted">Lade …</p>')+'</div>'+err+'</div></div>';
+  if(s.mode==='thread'){
+    var is=S.issues.filter(function(i){return i.number===s.num;})[0];if(!is)return '';
+    var a=anchorOf(is.body)||{},text=is.body.split('\n\n---\n')[0];
+    var cms=s.comments===null?'<p class="muted">Lade Antworten …</p>':s.comments.map(function(c){
+      return '<div class="cm"><div class="who">'+esc(c.user&&c.user.login)+' · '+esc(new Date(c.created_at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))+'</div><p>'+esc(c.body)+'</p></div>';
+    }).join('');
+    return head('Kommentar #'+is.number)+'<div class="quote">'+esc(a.text||a.sel||'')+'</div><p style="white-space:pre-wrap;margin:0 0 8px">'+esc(text)+'</p>'+cms
+      +'<form id="rform" data-n="'+is.number+'"><textarea id="rtext" placeholder="Antworten …" style="min-height:60px"></textarea>'
+      +'<div class="row" style="margin-top:8px"><button class="btn" type="submit">Antworten</button><button class="btn primary" type="button" data-act="done" data-n="'+is.number+'">Erledigt</button>'
+      +'<a class="btn quiet" href="'+esc(is.html_url)+'" target="_blank" rel="noopener">GitHub</a></div></form>'+err+'</div></div>';
+  }
+  return '';
+}
+
+// Zeichnet neu. In der Projektansicht bleibt der Rahmen stehen, nur Leiste und Fenster werden ersetzt.
+function render(){
+  var app=$('#app');
+  if(S.view==='app'&&$('#stage')){
+    var tmp=document.createElement('div');tmp.innerHTML=viewApp();
+    $('.bar').replaceWith(tmp.querySelector('.bar'));
+    var st=$('#stage'),h=st.querySelector('.hint');if(h)h.remove();
+    var nh=tmp.querySelector('.hint');if(nh)st.appendChild(nh);
+    // Schon getippter Text in den Fenstern bleibt beim Neuzeichnen erhalten.
+    var keep={},foc=document.activeElement&&document.activeElement.id;
+    [].slice.call(document.querySelectorAll('.sheet textarea')).forEach(function(t){keep[t.id]=t.value;});
+    [].slice.call(document.querySelectorAll('.sheet,.veil')).forEach(function(x){x.remove();});
+    [].slice.call(tmp.querySelectorAll('.veil,.sheet')).forEach(function(x){app.appendChild(x);});
+    Object.keys(keep).forEach(function(id){var t=document.getElementById(id);if(t){t.value=keep[id];if(foc===id)t.focus();}});
+    placePins();return;
+  }
+  app.innerHTML=S.view==='app'?viewApp():viewHome();
+}
+
+/* ---------- Aktionen ---------- */
+async function loadRefs(){
+  var p=curP();if(!p)return;
+  try{
+    var info=await gh('/repos/'+p.owner+'/'+p.repo),br=await gh('/repos/'+p.owner+'/'+p.repo+'/branches?per_page=50');
+    var names=br.map(function(b){return b.name;}).sort(function(a,b){return a===info.default_branch?-1:b===info.default_branch?1:a.localeCompare(b);});
+    if(S.sheet&&S.sheet.mode==='refs'){S.sheet.refs=names;S.sheet.def=info.default_branch;render();}
+  }catch(e){if(S.sheet){S.sheet.err='Versionen nicht ladbar ('+e.message+').';render();}}
+}
+function act(a,d){
+  if(a==='open')openProject(d.id);
+  else if(a==='rm'){S.projects=S.projects.filter(function(p){return p.id!==d.id;});saveProjects();render();}
+  else if(a==='scan')rescan();
+  else if(a==='logout'){ls('start-token',null);S.token='';say('');render();}
+  else if(a==='home'){clearHover();S.view='home';S.cur=null;S.sheet=null;S.commenting=false;history.pushState(null,'',location.pathname);render();countAll();}
+  else if(a==='cmode'){S.commenting=!S.commenting;S.sheet=null;clearHover();render();}
+  else if(a==='list'){S.sheet={mode:'list'};S.commenting=false;render();}
+  else if(a==='thread')openThread(+d.n);
+  else if(a==='done')closeIssue(+d.n);
+  else if(a==='shclose'){clearHover();S.sheet=null;render();}
+  else if(a==='refs'){S.sheet={mode:'refs'};S.commenting=false;render();loadRefs();}
+  else if(a==='ref'){var r=d.ref===S.sheet.def?'':d.ref;openProject(S.cur,r);}
+  else return false;
+  return true;
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  if(b.dataset.act==='open'&&e.target.closest('.rm'))return;
+  e.preventDefault();act(b.dataset.act,b.dataset);
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('tile')){act('open',e.target.dataset);}
+  if(e.key==='Escape'){if(S.sheet)act('shclose',{});else if(S.commenting)act('cmode',{});}
+});
+document.addEventListener('submit',function(e){
+  e.preventDefault();var f=e.target;
+  if(f.id==='tokform')connect($('#tok').value);
+  else if(f.id==='cform')sendComment($('#ctext').value);
+  else if(f.id==='rform'){var t=$('#rtext').value;reply(+f.dataset.n,t);}
+  else if(f.id==='addform'){
+    var v=$('#addp').value.trim().replace(/^https?:\/\/github\.com\//,'').replace('/blob/main/','/'),m=/^(?:([^\/]+)\/)?([^\/]+)\/(.+\.html?)$/i.exec(v);
+    if(!m){say('Bitte als Repo/Datei.html angeben.',true);render();return;}
+    var owner=m[1]||(S.projects[0]&&S.projects[0].owner)||'';
+    if(!owner){say('Bitte als Besitzer/Repo/Datei.html angeben.',true);render();return;}
+    var p={id:pid(owner,m[2],m[3]),name:prettyName(m[2],m[3].split('/').pop()),owner:owner,repo:m[2],path:m[3]};
+    if(!S.projects.some(function(x){return x.id===p.id;}))S.projects.push(p);saveProjects();say('');render();
+  }
+});
+window.addEventListener('popstate',function(){
+  var id=decodeURIComponent(location.hash.slice(1));
+  if(id&&S.projects.some(function(p){return p.id===id;}))openProject(id);else if(S.view!=='home')act('home',{});
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.view==='app')refreshIssues();});
+
+if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+load();
+var first=decodeURIComponent(location.hash.slice(1));
+if(S.token&&first&&S.projects.some(function(p){return p.id===first;}))openProject(first);else{render();if(S.token)countAll();}
+</script>
+</body>
+</html>
