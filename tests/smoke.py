@@ -92,6 +92,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(200)
         check(f"{vp_name}: Link nach außen öffnet neues Fenster", len(popups) == 1 and "Bereich #b" in fr.locator("h1").inner_text(), popups)
         check(f"{vp_name}: kein seitliches Scrollen (Projekt)", pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+        check(f"{vp_name}: Leiste hat Artifact-Knopf", pg.get_attribute('.bar a[aria-label="Als Artifact öffnen"]', "href") == "https://claude.ai/artifact/7hJr3GfG84YrsDuvvf88FN")
         check(f"{vp_name}: Leiste passt in die Breite", pg.evaluate("[...document.querySelectorAll('.bar > *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1) && document.querySelector('.bar .name').getBoundingClientRect().width>60"))
         # Kommentar an ein Element
         pg.click('[data-act="cmode"]'); pg.wait_for_selector(".hint")
@@ -127,6 +128,17 @@ with sync_playwright() as p:
         check(f"{vp_name}: ohne Netz aus dem Zwischenspeicher", "Bereich" in frame(pg).locator("h1").inner_text())
         pg.click('[data-act="home"]'); pg.wait_for_selector(".tile")
         check(f"{vp_name}: zurück zur Übersicht", pg.locator(".tile").count() == 1)
+        # Als Artifact öffnen: nur bei Projekten mit fester Artifact-Adresse, öffnet neues Fenster statt des Projekts
+        art = pg.locator(".tile .art")
+        check(f"{vp_name}: Kachel hat Artifact-Link", art.count() == 1 and art.get_attribute("href") == "https://claude.ai/artifact/7hJr3GfG84YrsDuvvf88FN")
+        n0 = len(popups)
+        with ctx.expect_page(timeout=5000):
+            art.click()
+        pg.wait_for_timeout(200)
+        check(f"{vp_name}: Artifact-Link öffnet neues Fenster, nicht das Projekt", len(popups) == n0 + 1 and "claude.ai/artifact/" in popups[-1] and pg.locator(".tile").count() == 1, popups)
+        check(f"{vp_name}: kein seitliches Scrollen (Kachel mit Artifact)", pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+        pg.fill("#addp", "lifeos/andere.html"); pg.click("#addform button"); pg.wait_for_timeout(100)
+        check(f"{vp_name}: ohne Artifact-Adresse kein Link", pg.locator(".tile").count() == 2 and pg.locator(".tile .art").count() == 1)
         check(f"{vp_name}: Skriptfehler", not errs, errs)
         ctx.close()
     b.close()

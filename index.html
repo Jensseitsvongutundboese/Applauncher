@@ -51,6 +51,8 @@ label.lbl{display:block;font-size:13px;color:var(--ink-2);margin:12px 0 4px}
 .tile b{font-size:22px;line-height:1.1;letter-spacing:-.01em}
 .tile small{color:var(--ink-2);font-size:13px;word-break:break-all}
 .tile .cnt{position:absolute;top:12px;right:12px;background:var(--pin);color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:2px 8px}
+.tile .art{align-self:flex-start;margin-top:10px;font-size:14px;font-weight:600;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.tile .art:hover{background:var(--surface-2)}
 .tile .rm{position:absolute;right:8px;bottom:8px;border:0;background:transparent;color:var(--ink-2);cursor:pointer;font-size:18px;line-height:1;padding:4px 6px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .msg{margin-top:10px;font-size:14px}
@@ -94,6 +96,8 @@ label.lbl{display:block;font-size:13px;color:var(--ink-2);margin:12px 0 4px}
  *   start-token     GitHub-Zugangsschlüssel (fine-grained: Contents lesen, Issues lesen und schreiben)
  *   start-projects  [{id,name,owner,repo,path}] Projekte, die als Kacheln erscheinen
  *   start-cache:<owner>/<repo>/<path>@<ref>  {etag,html} zuletzt geladene Fassung, damit Projekte offline starten
+ * ARTIFACTS: feste Artifact-Adressen auf claude.ai je Repo/Pfad. Solche Projekte bekommen auf der Kachel und in der
+ *   Leiste „Als Artifact öffnen“ (neues Fenster). Dort gibt es Claude-Funktionen ohne eigenen Schlüssel (z. B. den Coach).
  * Die Projekte selbst laufen im Rahmen (iframe srcdoc) auf derselben Herkunft wie Start. Ihr localStorage
  * (z. B. 'lifeos-state') liegt daher hier und bleibt beim Neuladen einer neuen Fassung erhalten.
  *
@@ -111,6 +115,9 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null
 function load(){S.token=ls('start-token')||'';try{S.projects=JSON.parse(ls('start-projects')||'[]');}catch(e){S.projects=[];}}
 function saveProjects(){ls('start-projects',JSON.stringify(S.projects));}
 function pid(o,r,p){return o+'/'+r+'/'+p;}
+var ARTIFACTS={'lifeos/life-os.html':'https://claude.ai/artifact/7hJr3GfG84YrsDuvvf88FN'};
+function artUrl(p){return p&&ARTIFACTS[(p.repo+'/'+p.path).toLowerCase()]||'';}
+var ART_ICON='<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 
 /* ---------- GitHub ---------- */
 async function gh(path,opt){
@@ -155,8 +162,9 @@ function viewHome(){
     +'<div class="row" style="margin-top:12px"><button class="btn primary" type="submit"'+(S.busy?' disabled':'')+'>'+(S.busy?'Suche Projekte …':'Verbinden')+'</button></div></form>'
     +msgHtml()+'</div></div>';
   var tiles=S.projects.map(function(p){
-    var n=S.counts&&S.counts[p.owner+'/'+p.repo];
+    var n=S.counts&&S.counts[p.owner+'/'+p.repo],au=artUrl(p);
     return '<div class="tile" role="button" tabindex="0" data-act="open" data-id="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><small>'+esc(p.repo+' / '+p.path)+'</small>'
+      +(au?'<a class="art" href="'+esc(au)+'" target="_blank" rel="noopener">Als Artifact öffnen</a>':'')
       +(n?'<span class="cnt" title="Offene Kommentare">'+n+'</span>':'')
       +'<button class="rm" data-act="rm" data-id="'+esc(p.id)+'" aria-label="Kachel entfernen">×</button></div>';
   }).join('');
@@ -358,10 +366,11 @@ function placePins(){
 
 /* ---------- Ansicht ---------- */
 function viewApp(){
-  var p=curP()||{name:''},n=S.issues.length;
+  var p=curP()||{name:''},n=S.issues.length,au=artUrl(p);
   return '<div class="bar"><button class="btn quiet" data-act="home" aria-label="Zur Übersicht">←</button>'
     +'<div class="name">'+esc(p.name)+(S.ref?'<small>'+esc(S.ref)+'</small>':'')+'</div>'
     +'<button class="btn quiet" data-act="refs" aria-label="Version wählen"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 5-12 3-12 7"/></svg><span class="w">Version</span></button>'
+    +(au?'<a class="btn quiet" href="'+esc(au)+'" target="_blank" rel="noopener" aria-label="Als Artifact öffnen" title="Als Artifact auf claude.ai öffnen">'+ART_ICON+'<span class="w">Artifact</span></a>':'')
     +'<button class="btn" data-act="list" aria-label="'+n+' offene Kommentare"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg> '+n+'<span class="w">Kommentar'+(n===1?'':'e')+'</span></button>'
     +'<button class="btn'+(S.commenting?' on':' primary')+'" data-act="cmode" aria-label="'+(S.commenting?'Kommentieren abbrechen':'Kommentieren')+'">'+(S.commenting?'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="w">Abbrechen</span>':'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="w">Kommentieren</span>')+'</button></div>'
     +'<div class="stage" id="stage"><div class="loading">Lade …</div><div class="pins" id="pins"></div>'
@@ -442,7 +451,7 @@ function act(a,d){
 }
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-act]');if(!b||b.disabled)return;
-  if(b.dataset.act==='open'&&e.target.closest('.rm'))return;
+  if(b.dataset.act==='open'&&e.target.closest('.rm,.art'))return;
   e.preventDefault();act(b.dataset.act,b.dataset);
 });
 document.addEventListener('keydown',function(e){
