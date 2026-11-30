@@ -35,6 +35,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .btn .w{margin-left:6px}
 @media (max-width:560px){.bar .w{display:none}.bar .btn{padding:9px 10px}}
 .muted{color:var(--ink-2)}
+.kbd{font-size:13px}@media (pointer:coarse){.kbd{display:none}}
 input[type=text],input[type=password],textarea,select{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-sm);padding:10px 12px}
 textarea{min-height:90px;resize:vertical}
 label.lbl{display:block;font-size:13px;color:var(--ink-2);margin:12px 0 4px}
@@ -102,6 +103,8 @@ label.lbl{display:block;font-size:13px;color:var(--ink-2);margin:12px 0 4px}
  */
 var GH='https://api.github.com';
 var S={token:'',projects:[],view:'home',cur:null,ref:'',commenting:false,issues:[],sheet:null,msg:'',err:false,busy:false};
+// Tastenkürzel zum Senden, Hinweis nur bei feinem Zeiger (.kbd).
+var KBD=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ ↵ sendet':'Strg+Enter sendet';
 var $=function(s,r){return (r||document).querySelector(s);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
@@ -371,7 +374,7 @@ function sheetHtml(){
   var err=s.err?'<p class="msg err">'+esc(s.err)+'</p>':'';
   if(s.mode==='new')return head('Kommentar')+'<div class="quote">'+esc(s.text||s.sel)+'</div>'
     +'<form id="cform"><textarea id="ctext" placeholder="Was soll sich hier ändern?" required></textarea>'
-    +'<div class="row" style="margin-top:10px"><button class="btn primary" type="submit"'+(s.sending?' disabled':'')+'>'+(s.sending?'Sende …':'Senden')+'</button></div></form>'+err+'</div></div>';
+    +'<div class="row" style="margin-top:10px"><button class="btn primary" type="submit"'+(s.sending?' disabled':'')+'>'+(s.sending?'Sende …':'Senden')+'</button><span class="kbd muted">'+KBD+'</span></div></form>'+err+'</div></div>';
   if(s.mode==='list')return head('Kommentare')+'<div class="list">'+(S.issues.length?S.issues.map(function(is,ix){
       var a=anchorOf(is.body)||{};
       return '<button class="it" data-act="thread" data-n="'+is.number+'"><b>'+(ix+1)+'. '+esc(is.title.replace(/^Kommentar: /,''))+'</b><small>'+esc((a.hash||'#')+' · '+(a.text||a.sel||''))+' · '+is.comments+' Antworten</small></button>';
@@ -388,7 +391,7 @@ function sheetHtml(){
     return head('Kommentar #'+is.number)+'<div class="quote">'+esc(a.text||a.sel||'')+'</div><p style="white-space:pre-wrap;margin:0 0 8px">'+esc(text)+'</p>'+cms
       +'<form id="rform" data-n="'+is.number+'"><textarea id="rtext" placeholder="Antworten …" style="min-height:60px"></textarea>'
       +'<div class="row" style="margin-top:8px"><button class="btn" type="submit">Antworten</button><button class="btn primary" type="button" data-act="done" data-n="'+is.number+'">Erledigt</button>'
-      +'<a class="btn quiet" href="'+esc(is.html_url)+'" target="_blank" rel="noopener">GitHub</a></div></form>'+err+'</div></div>';
+      +'<a class="btn quiet" href="'+esc(is.html_url)+'" target="_blank" rel="noopener">GitHub</a><span class="kbd muted">'+KBD+'</span></div></form>'+err+'</div></div>';
   }
   return '';
 }
@@ -444,6 +447,8 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('keydown',function(e){
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('tile')){act('open',e.target.dataset);}
+  // Strg/Cmd+Enter im Textfeld sendet den Kommentar oder die Antwort.
+  if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.tagName==='TEXTAREA'&&e.target.form){e.preventDefault();e.target.form.requestSubmit();return;}
   if(e.key==='Escape'){if(S.sheet)act('shclose',{});else if(S.commenting)act('cmode',{});}
 });
 document.addEventListener('submit',function(e){
